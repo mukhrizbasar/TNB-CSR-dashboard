@@ -114,7 +114,7 @@ async function readProjects(token, projectId) {
 /* ---------- Building the workbook ---------- */
 // Friendly headers for fields stored on records but not (yet) listed in app.js.
 const EXTRA_LABELS = { no: "No.", pic: "PIC", picEmail: "PIC email", programmeDate: "Programme date", memoStatus: "Memo kelulusan status", postUpdated: "Dashboard updated after programme" };
-const SKIP = new Set(["programme", "lat", "lng", "locVerified", "updatedAt", "updatedBy", "createdAt", "_id"]);
+const SKIP = new Set(["picToken", "programme", "lat", "lng", "locVerified", "updatedAt", "updatedBy", "createdAt", "_id"]);
 
 function cellFor(field, v) {
   if (v == null || v === "") return null;

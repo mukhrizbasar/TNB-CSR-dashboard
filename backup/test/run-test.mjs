@@ -17,7 +17,7 @@ const toValue = v => v === null ? { nullValue: null } : typeof v === "boolean" ?
 let records = [
   { _id: "s1", name: "Solar Sekolah A", type: "Solar Rooftop", component: "Komuniti Lestari", status: "Ongoing", state: "Johor", year: 2026, value: 120000.5, kwp: 30, appDate: "2026-03-05", lat: 1.5, lng: 103.7, locVerified: true, updatedAt: "2026-12-01T02:00:00Z", updatedBy: "editor@example.com" },
   { _id: "h1", programme: "pbj", name: "Rumah Contoh", status: "Approved", state: "Kedah", year: 2026, docs: { photo: true, eKasih: false }, value: 45000, handoverDate: "2026-11-20" },
-  { _id: "c1", programme: "ceria", name: "CKS Kawasan X", status: "Planning", year: 2027, students: 300, pic: "Ali", postUpdated: false },
+  { _id: "c1", programme: "ceria", name: "CKS Kawasan X", status: "Planning", year: 2027, students: 300, pic: "Ali", postUpdated: false, picToken: "secret123" },
 ];
 if (process.env.RECORDS_JSON) records = JSON.parse(fs.readFileSync(process.env.RECORDS_JSON, "utf8")).map((r, i) => ({ _id: r._seedId || r._id || "r" + i, ...r, _seedId: undefined }));
 const photos = { s1: 2, h1: 1 };
@@ -87,6 +87,7 @@ try {
     const cks = wb.getWorksheet("Ceria Ke Sekolah (CKS)");
     const ch = cks.getRow(1).values.slice(1);
     assert.ok(ch.includes("PIC") && ch.includes("Dashboard updated after programme"), "fields the app does not list yet still get a column");
+    assert.ok(!ch.includes("picToken"), "the Telegram sign-up code is never copied");
     // A delete in the dashboard disappears from the next backup.
     records = records.filter(r => r._id !== "h1");
     assert.equal(await main(env), "uploaded");
