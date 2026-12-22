@@ -447,6 +447,34 @@ function renderReminders(){
     +(items.length?`<div class="rem-list">${items.map(({p,i})=>`<button type="button" class="rem-row${i.urgent?" urgent":""}" data-rid="${p._id}"><span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span><span class="nm">${esc(p.name)}</span><span class="status-line">${esc(progOf(p).short)} · ${esc(i.text)} · ${fmtDate(R.progDate(p))}${p.pic||p.picEmail?" · PIC "+esc(p.pic||p.picEmail):" · No PIC yet"}</span></button>`).join("")}</div>`
       :`<div class="empty">Nothing due. Reminders appear here once projects have a programme date.</div>`);
   $("remClose").onclick=()=>{ panel.hidden=true; $("remBtn").setAttribute("aria-expanded","false"); };
+  if(S.canWrite) renderBulkPic(panel);
+}
+/* editors: give every project in a pillar the same PIC in one go */
+const BP={pillar:"",name:"",email:"",replace:false};
+function bulkTargets(){ return [...S.projects.values()].filter(p=>progOf(p).pillar===BP.pillar && (BP.replace || !p.picEmail)); }
+function renderBulkPic(panel){
+  if(!BP.pillar) BP.pillar=S.pillar||PILLARS[0][0];
+  const box=document.createElement("form"); box.className="bulk-pic"; box.noValidate=true;
+  box.innerHTML=`<strong>Set the PIC for a whole pillar</strong>
+    <label>Pillar<select name="pillar">${PILLARS.map(([k,l])=>`<option value="${k}" ${k===BP.pillar?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+    <label>PIC name<input name="name" value="${esc(BP.name)}"></label>
+    <label>PIC email<input name="email" type="email" value="${esc(BP.email)}" placeholder="name@example.com"></label>
+    <label class="inline"><input type="checkbox" name="replace" ${BP.replace?"checked":""}> Also replace PICs already set</label>
+    <button class="btn primary small" type="submit" id="bulkGo"></button>`;
+  panel.appendChild(box);
+  const count=()=>{ const n=bulkTargets().length; $("bulkGo").textContent=n?`Apply to ${plural(n,["project","projects"])}`:"No projects to update"; $("bulkGo").disabled=!n; };
+  box.addEventListener("input",()=>{ BP.pillar=box.elements.pillar.value; BP.name=box.elements.name.value; BP.email=box.elements.email.value.trim().toLowerCase(); BP.replace=box.elements.replace.checked; count(); });
+  count();
+  box.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(BP.email)){ box.elements.email.focus(); toast("Check the PIC email address"); return; }
+    const rows=bulkTargets(), now=new Date().toISOString(), by=S.user?.email||"";
+    $("bulkGo").disabled=true; $("bulkGo").textContent="Saving…";
+    try{
+      for(let i=0;i<rows.length;i+=400){ const b=writeBatch(db); rows.slice(i,i+400).forEach(p=>b.update(doc(db,"projects",p._id),{pic:BP.name.trim(),picEmail:BP.email,picToken:p.picEmail===BP.email&&p.picToken?p.picToken:newToken(),updatedAt:now,updatedBy:by})); await b.commit(); }
+      toast(`PIC set on ${plural(rows.length,["project","projects"])} in ${PILLAR_NAME[BP.pillar]}`); BP.name=""; BP.email=""; BP.replace=false; renderReminders();
+    }catch(err){ toast(permMsg(err)); count(); }
+  });
 }
 function listMeta(p){
   const pr=progOf(p), bits=[];
