@@ -183,6 +183,19 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .item .no{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);padding-top:2px;min-width:22px}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--pc) 16%,transparent);color:var(--fg);white-space:nowrap}
 .pill .dot{background:var(--pc);width:7px;height:7px}
+.due{font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--fg)}
+.due.urgent{border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
+.badge.bad{background:var(--bad);color:#fff}
+.rem-list{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+.rem-row{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);cursor:pointer}
+.rem-row .status-line{grid-column:2}
+.rem-row:hover{border-color:var(--accent)}
+.rem-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.rem-box ul{margin:0;padding-left:18px}
+.rem-box li.urgent{color:var(--bad)}
+.checkline{gap:4px}
+form.edit .checkline>span:first-child{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.85rem}
+form.edit .checkline input{width:auto;flex:none;margin:0}
 .flag{font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
 .flag.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent)}
 .flag.no{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
@@ -269,10 +282,12 @@ form.edit textarea{min-height:64px;resize:vertical}
     <div class="chips" id="typeChips" role="group" aria-label="Solar type" hidden></div>
     <select id="fYear" aria-label="Year"></select>
     <button class="btn" id="slicerBtn" type="button" aria-expanded="false" aria-controls="slicerPanel">Filters</button>
+    <button class="btn" id="remBtn" type="button" aria-expanded="false" aria-controls="remPanel">Reminders</button>
     <input id="fSearch" type="search" placeholder="Search name, district, agency, vendor, school…" aria-label="Search">
   </div>
 
   <section class="slicers" id="slicerPanel" hidden aria-label="Filters"></section>
+  <section class="slicers" id="remPanel" hidden aria-label="Reminders"></section>
   <div class="active-filters" id="activeFilters" hidden></div>
 
   <section class="kpis" id="kpis" aria-label="Summary"></section>
@@ -321,6 +336,6 @@ form.edit textarea{min-height:64px;resize:vertical}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=2026-12-22b"></script>
+<script type="module" src="app.js?v=2026-12-22c"></script>
 </body>
 </html>

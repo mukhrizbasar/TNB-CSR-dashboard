@@ -1,0 +1,8 @@
+{
+  "name": "csr-dashboard-reminders",
+  "private": true,
+  "type": "module",
+  "description": "Daily PIC reminder job for the CSR dashboard (see ../REMINDERS.md)",
+  "scripts": { "start": "node send-reminders.js", "test": "node --test" },
+  "dependencies": { "firebase-admin": "^14.7.0", "nodemailer": "^10.6.10" }
+}

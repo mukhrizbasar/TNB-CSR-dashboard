@@ -1,3 +1,4 @@
 seed-projects.json
 *-seed.json
 *.xlsx
+node_modules/
