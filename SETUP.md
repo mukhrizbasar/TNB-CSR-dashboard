@@ -16,7 +16,7 @@ You need a Google account and a GitHub account. Total time is about 20 minutes.
    - Field `viewers`, type **array**: emails that may only view (can be empty)
    - Field `publicRead`, type **boolean**: `false` (set `true` only if anyone with the link may view)
 5. **Build > Authentication > Get started > Google**, turn it on, and save.
-6. **Project settings (gear icon) > General > Your apps > Web (`</>`)**. Register an app (no hosting needed) and copy the `apiKey`, `authDomain`, `projectId` and `appId` values into `config.js`.
+6. **Project settings (gear icon) > General > Your apps > Web (`</>`)**. Register an app (no hosting needed) and copy the `apiKey`, `authDomain`, `projectId` and `appId` values into `config.js`, and set `siteHost` to the site's address (for example `your-github-name.github.io`).
 
 ## 2. Google Maps key (skip: this dashboard uses the free OpenStreetMap map)
 Leave `googleMapsKey` empty in `config.js`. The steps below are only for switching to Google Maps later.
@@ -34,6 +34,8 @@ Google Maps needs a billing account on the same Google Cloud project. Normal use
 If you leave `googleMapsKey` empty, the app uses a free OpenStreetMap street map with a satellite option instead.
 
 ## 3. Publish on GitHub Pages
+Making a copy for another team? Follow [TEMPLATE.md](TEMPLATE.md) instead: it covers every step, including `siteHost` in `config.js`.
+
 1. Create a new repository on GitHub, for example `tnb-csr-dashboard` (private is fine on paid plans; public on free plans).
 2. Upload all files from this folder to it.
 3. **Settings > Pages**: Source **Deploy from a branch**, branch `main`, folder `/ (root)`. The site appears at `https://YOUR-GITHUB-NAME.github.io/tnb-csr-dashboard/` after a minute.
