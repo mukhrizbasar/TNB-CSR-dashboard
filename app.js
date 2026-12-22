@@ -211,19 +211,21 @@ function renderSlicers(){
 /* ================= MAP (Leaflet + OpenStreetMap, or Google Maps if a key is set) ================= */
 const SHAPES = {
   rooftop:"M -6,-9 L 10,-9 L 6,3 L 1.2,3 L 1.2,7 L 4.5,7 L 4.5,9 L -4.5,9 L -4.5,7 L -1.2,7 L -1.2,3 L -10,3 Z M -8,-3 L 8,-3 M -0.67,-9 L -4.67,3 M 4.67,-9 L 0.67,3",
-  street:"M 0,-8.5 8.5,0 0,8.5 -8.5,0 z",
+  street:"M -8,9.5 L -8,7.3 L -5.5,7.3 L -5.5,-9 L 5,-9 L 8.5,-3 L 0,-3 L 2,-5.5 L -2,-5.5 L -2,7.3 L 0.5,7.3 L 0.5,9.5 Z",
   both:"M -7,0 A 7 7 0 1 1 0,7 L -7,7 z",
   dot:"M -5,0 a 5,5 0 1,0 10,0 a 5,5 0 1,0 -10,0",
   house:"M 0,-8.5 L 8.5,-1 L 6,-1 L 6,7.5 L -6,7.5 L -6,-1 L -8.5,-1 z",
-  school:"M -6.5,-6.5 h 13 v 13 h -13 z",
-  tree:"M 0,-8.5 L 8,6.5 L -8,6.5 z",
+  school:"M -0.8,-9.8 L 6,-9.8 L 6,-5.6 L 0.8,-5.6 L 0.8,-4.4 L 9.5,0.5 L 7.8,0.5 L 7.8,8.8 L 2.2,8.8 L 2.2,3.8 L -2.2,3.8 L -2.2,8.8 L -7.8,8.8 L -7.8,0.5 L -9.5,0.5 L -0.8,-4.4 Z",
+  cap:"M 0,-7 L 9.5,-2.5 L 0,2 L -9.5,-2.5 Z M -5.5,0 L 0,2.6 L 5.5,0 L 5.5,5 Q 0,8.5 -5.5,5 Z M 7.8,-1.4 L 9,-2 L 9,4.5 L 7.8,4.5 Z",
+  hockey:"M -4.5,-9.5 L -0.8,-9.5 L 2.2,3 Q 2.8,5.2 5,5.2 L 9.5,5.2 L 9.5,9.5 L 3.5,9.5 Q -1.5,9.5 -2,4 Z M -9.3,7 a 2.8,2.8 0 1,0 5.6,0 a 2.8,2.8 0 1,0 -5.6,0 Z",
+  tree:"M 0,-9.5 L 5,-3.5 L 3,-3.5 L 7,1.5 L 4.5,1.5 L 8.5,6 L 1.3,6 L 1.3,9.5 L -1.3,9.5 L -1.3,6 L -8.5,6 L -4.5,1.5 L -7,1.5 L -3,-3.5 L -5,-3.5 Z",
   vehicle:"M -9.5,3.5 V -5 Q -9.5,-6.5 -8,-6.5 H 3 L 7.5,-2 Q 9.5,-1.5 9.5,0 V 3.5 Z M 3.4,-4.8 V -2 H 6.4 Z M -7.4,4 a 2.3,2.3 0 1,1 4.6,0 a 2.3,2.3 0 1,1 -4.6,0 Z M 2.8,4 a 2.3,2.3 0 1,1 4.6,0 a 2.3,2.3 0 1,1 -4.6,0 Z",
 };
-const THIN = { rooftop:.55 }; // detailed shapes need a thinner outline so the panel grid stays readable
+const THIN = { rooftop:.55, street:.7, school:.7, cap:.7, hockey:.7, tree:.7 }; // detailed shapes need a thinner outline so their details stay readable
 function shapeOf(p){
   const id=programmeOf(p);
   if(id==="solar") return {"Solar Streetlight":"street","Rooftop + Streetlight":"both"}[p.type]||"rooftop";
-  return {tree:"tree","env-other":"dot",vehicle:"vehicle",ceria:"school",jek:"school",hoki:"school",pbj:"house",pmr:"house"}[id]||"dot";
+  return {tree:"tree","env-other":"dot",vehicle:"vehicle",ceria:"cap",jek:"school",hoki:"hockey",pbj:"house",pmr:"house"}[id]||"dot";
 }
 function pinSvg(shape,color,approx,sel,size=20){
   const ring = approx ? `<circle r="10.5" fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="2.2 2"/>` : "";
@@ -309,7 +311,7 @@ function renderMap(rows){
 }
 function renderLegend(rows){
   const seen=[...new Set(rows.map(shapeOf))];
-  const names={rooftop:"Solar rooftop",street:"Solar streetlight",both:"Rooftop + streetlight",dot:"Other environment",house:"House",school:"School",tree:"Tree planting",vehicle:"Vehicle donation"};
+  const names={rooftop:"Solar rooftop",street:"Solar streetlight",both:"Rooftop + streetlight",dot:"Other environment",house:"House",school:"Sekolah Angkat JEK",cap:"Ceria Ke Sekolah (CKS)",hockey:"Sekolah Hoki Angkat",tree:"Tree for a Tree",vehicle:"Vehicle donation"};
   const order=Object.keys(names).filter(k=>seen.includes(k));
   $("mapLegend").innerHTML=order.map(k=>`<div class="row">${pinSvg(k,"var(--muted)",false,false,14)}${names[k]}</div>`).join("")+
     (rows.some(p=>p.lat!=null&&!p.locVerified)?`<div class="row">${pinSvg("rooftop","var(--muted)",true,false,14)}Approximate location</div>`:"");
