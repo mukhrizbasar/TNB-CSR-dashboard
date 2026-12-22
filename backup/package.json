@@ -1,0 +1,8 @@
+{
+  "name": "csr-excel-backup",
+  "private": true,
+  "description": "Copies the dashboard's Firestore data into an .xlsx file in Google Drive (see EXCEL-BACKUP.md).",
+  "type": "module",
+  "scripts": { "backup": "node excel-backup.mjs", "test": "node test/run-test.mjs" },
+  "dependencies": { "exceljs": "4.4.0" }
+}
