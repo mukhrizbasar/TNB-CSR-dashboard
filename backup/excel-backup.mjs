@@ -159,6 +159,7 @@ export function buildSheets(defs, records, photos) {
   return PROGRAMMES.map(p => {
     const cols = [];
     for (const fd of p.fields) {
+      if (fd.k === "picToken") continue; // Telegram sign-up code: never copy it
       if (fd.t === "checks") for (const [k, label] of fd.keys) cols.push({ header: `${fd.label}: ${label}`, get: r => (r[fd.k] && r[fd.k][k]) ? "Yes" : "No", width: 12 });
       else cols.push({ header: fd.label, get: r => cellFor(fd, r[fd.k]), t: fd.t, width: fd.full ? 40 : fd.t === "date" ? 13 : 18 });
     }
