@@ -348,7 +348,8 @@ function renderTitle(){
   const heading = sp ? sp.name : S.pillar ? PILLAR_NAME[S.pillar]+" pillar" : base;
   const yr=S.year||"2023–2030";
   $("appTitle").textContent=`${heading} ${yr}`;
-  $("eyebrow").textContent = sp ? `TNB CSR · ${PILLAR_NAME[sp.pillar]} pillar` : S.pillar ? "TNB CSR" : "TNB CSR · All pillars";
+  const org=CONFIG.shortName||"TNB CSR";
+  $("eyebrow").textContent = sp ? `${org} · ${PILLAR_NAME[sp.pillar]} pillar` : S.pillar ? org : `${org} · All pillars`;
   $("appSub").textContent = sp ? sp.blurb : S.pillar ? PROGRAMMES.filter(p=>p.pillar===S.pillar).map(p=>p.name).join(", ")+"." : "Flagship programmes across the five CSR pillars.";
   document.title=`${heading} ${yr}`;
 }
@@ -712,19 +713,25 @@ $("exportBtn").onclick=()=>{
     const r=rows.filter(p=>programmeOf(p)===pr.id); if(!r.length) continue;
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.map(exportRows)),pr.short.replace(/[\\/?*[\]:]/g,"").slice(0,31));
   }
-  const sp=single(), label=sp?sp.short:S.pillar?PILLAR_NAME[S.pillar]:"TNB CSR";
+  const sp=single(), label=sp?sp.short:S.pillar?PILLAR_NAME[S.pillar]:(CONFIG.shortName||"TNB CSR");
   XLSX.writeFile(wb,`${label} ${S.year||"all years"} ${new Date().toISOString().slice(0,10)}.xlsx`);
 };
 
 /* ================= FIREBASE ================= */
-const configured = CONFIG.firebase && CONFIG.firebase.projectId;
+// A copy made from the template still carries the original site's Firebase settings until its owner replaces them.
+// If this page runs on a different site than CONFIG.siteHost, don't connect to the original database.
+const LOCAL_HOSTS = ["", "localhost", "127.0.0.1"];
+const foreignCopy = !!CONFIG.siteHost && !LOCAL_HOSTS.includes(location.hostname) && location.hostname !== CONFIG.siteHost;
+const configured = CONFIG.firebase && CONFIG.firebase.projectId && !/^PASTE/i.test(CONFIG.firebase.projectId) && !foreignCopy;
 let db=null, auth=null;
 render();
 initMap().then(render);
 
 if(!configured){
   $("signInBtn").hidden=true; S.loaded=true;
-  $("syncNote").textContent="Setup needed: add the Firebase settings to config.js (see SETUP.md).";
+  $("syncNote").textContent = foreignCopy
+    ? "Setup needed: this copy still has the original dashboard’s settings. Put your own Firebase settings and siteHost in config.js (see TEMPLATE.md)."
+    : "Setup needed: add the Firebase settings to config.js (see TEMPLATE.md).";
   render();
 } else {
   startFirebase().catch(e=>{ console.error(e); $("syncNote").textContent="Couldn’t connect to the database: "+(e.message||e); });
