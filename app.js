@@ -8,11 +8,12 @@ const HOUSE_ST = ["Application received","Approved","Vendor appointed","Under co
 const GEN_ST = ["Planning","Approved","Ongoing","Completed"];
 const CKS_ST = ["Planning","Date confirmed","Completed"];
 const VEH_ST = ["Application received","Approved","Completed","Rejected"];
+const HOKI_ST = ["Application received","Pending handover","Completed","Rejected"];
 const SVAR = {"Site Visit":"--s-visit","Pending Proposal":"--s-proposal","Pending Approval Memo":"--s-memo","Approved":"--s-approved","Ongoing":"--s-ongoing","Completed":"--s-done",
-  "Application received":"--s-proposal","Vendor appointed":"--s-vendor","Under construction":"--s-ongoing","Planning":"--s-proposal","Date confirmed":"--s-approved","Rejected":"--s-rejected"};
+  "Application received":"--s-proposal","Vendor appointed":"--s-vendor","Under construction":"--s-ongoing","Planning":"--s-proposal","Date confirmed":"--s-approved","Pending handover":"--s-approved","Rejected":"--s-rejected"};
 const STAGES = [["pipeline","In pipeline","--s-proposal"],["approved","Approved","--s-approved"],["progress","In progress","--s-ongoing"],["done","Completed","--s-done"],["rejected","Rejected","--s-rejected"]];
 const STAGE_OF = {"Site Visit":"pipeline","Pending Proposal":"pipeline","Pending Approval Memo":"pipeline","Application received":"pipeline","Planning":"pipeline",
-  "Approved":"approved","Vendor appointed":"approved","Date confirmed":"approved","Ongoing":"progress","Under construction":"progress","Completed":"done","Rejected":"rejected"};
+  "Approved":"approved","Vendor appointed":"approved","Date confirmed":"approved","Pending handover":"approved","Ongoing":"progress","Under construction":"progress","Completed":"done","Rejected":"rejected"};
 const TYPES = ["Solar Rooftop","Solar Streetlight","Rooftop + Streetlight","Other"];
 const STATES = ["Johor","Kedah","Kelantan","Malacca","Negeri Sembilan","Pahang","Perak","Perlis","Penang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya","Nationwide"];
 const VEH_TYPES = ["Van Jenazah","Van Penumpang","4x4","Ambulans","Van Serbaguna","Bas Mini","Van Sekolah","Van Perpustakaan","MPV","Kereta (Sedan)","Lori","Bot","Lain-lain"];
@@ -69,9 +70,12 @@ const PROGRAMMES = [
     blurb:"Houses built or repaired for asnaf families.", fields:HOUSE_FIELDS },
   { id:"pmr", pillar:"eco", name:"Projek Mesra Rakyat (PMR)", short:"PMR", unit:["house","houses"], statuses:HOUSE_ST, valueLabel:"Approved amount",
     blurb:"Houses repaired or rebuilt for low-income families, with SSA Negeri, DBKL, YDSM and other partners.", fields:HOUSE_FIELDS },
-  { id:"hoki", pillar:"sports", name:"Sekolah Hoki Angkat TNB", short:"Sekolah Hoki Angkat", unit:["school","schools"], statuses:GEN_ST, valueLabel:"Value",
-    blurb:"Schools adopted for TNB's hockey development programme.",
-    fields:[...SCHOOL_HEAD("Programme name"),f("players","Players","num"),f("coach","Coach"),f("value","Value (RM)","money"),f("appDate","Request received","date"),f("completionDate","Completion date","date"),PAYMENT,REMARKS] },
+  { id:"hoki", pillar:"sports", name:"Sekolah Hoki Angkat TNB", short:"Sekolah Hoki Angkat", unit:["school","schools"], statuses:HOKI_ST, valueLabel:"Approved amount",
+    blurb:"Hockey equipment sets (sticks, goalkeeper kit and more) donated to schools for their hockey teams.",
+    fields:[f("name","School","text",{full:1,req:1}),f("request","Request (as written in the application)","area",{full:1}),STATUS,STATE,DISTRICT,YEAR,
+      f("appDate","Application date","date"),f("amountRequested","Amount requested (RM)","money"),f("value","Approved amount (RM)","money"),f("approval","Approved by"),
+      f("batch","Batch","num"),f("handoverDate","Handover date","date"),f("venue","Handover venue","text",{full:1}),f("teacher","Teacher in charge"),
+      f("players","Players","num"),f("coach","Coach"),PAYMENT,REMARKS] },
 ];
 const PROG = Object.fromEntries(PROGRAMMES.map(p=>[p.id,p]));
 const PILLAR_NAME = Object.fromEntries(PILLARS);
@@ -135,6 +139,7 @@ const DIMS={
   method:{label:"Method",get:p=>p.method||NR,field:"method"},
   category:{label:"Category",get:p=>p.category||NR,field:"category"},
   vehicleType:{label:"Vehicle type",get:p=>p.vehicleType||NR,field:"vehicleType"},
+  venue:{label:"Handover venue",get:p=>p.venue||NR,field:"venue"},
   partner:{label:"Partner",get:p=>p.partner||NR,field:"partner"},
   month:{label:"Month",get:p=>p.month||NR,field:"month"},
   year:{label:"Year",get:p=>String(projYear(p)||NR)},
