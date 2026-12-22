@@ -1,0 +1,44 @@
+# Emails and Telegram alerts for PICs: programme coming up, update the dashboard afterwards, memo kelulusan due.
+# Setup: REMINDERS.md. Rules: reminders.js. This log is public, so the job only prints counts.
+name: PIC reminders
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour: reads Telegram sign-ups; reminders go out once a day from 8 AM Malaysia time
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "send = normal run now. test = send everything to the owner only. dry-run = count only, send nothing."
+        type: choice
+        options: [test, send, dry-run]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pic-reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: scripts
+      - run: node send-reminders.js
+        working-directory: scripts
+        env:
+          MODE: ${{ inputs.mode || 'send' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          REMINDER_OWNER_EMAIL: ${{ secrets.REMINDER_OWNER_EMAIL }}

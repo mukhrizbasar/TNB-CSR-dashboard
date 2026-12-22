@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import * as R from "./reminders.js?v=2026-12-22c";
 const FB="https://www.gstatic.com/firebasejs/10.12.2/";
 let initializeApp, getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDoc, getDocs, updateDoc;
 
@@ -25,8 +26,13 @@ const PEN=[[1.2,99.6],[6.8,104.6]], ALL=[[0.8,99.6],[7.4,119.3]];
 const PILLARS = [["env","Environment"],["eco","Economic Social"],["edu","Education"],["wakalah","Wakalah"],["sports","Sports"]];
 const f = (k,label,t="text",o={}) => ({k,label,t,...o});
 const STATUS=f("status","Status","status"), STATE=f("state","State","sel",{opts:STATES}), YEAR=f("year","Year","year"), DISTRICT=f("district","District"), REMARKS=f("remarks","Remarks","area",{full:1});
+const PDATE=f("programmeDate","Programme / ceremony date","date");
+/* reminder fields, added to every programme (see reminders.js) */
+const PIC_FIELDS=[f("pic","PIC (person in charge)"),f("picEmail","PIC email","email"),
+  f("memoStatus","Memo kelulusan","sel",{opts:R.MEMO_ST,def:"Not started",memo:1,hint:`Needed when the approved amount (or the requested amount, until approved) is RM${R.MEMO_MIN.toLocaleString("en-MY")} or more. Reminders stop once it is Approved.`}),
+  f("postUpdated","Dashboard updated after the programme","check",{full:1,hint:"Tick this once status and photos are updated after the programme. It stops the follow-up reminders."})];
 const PAYMENT=f("payment","Payment","sel",{opts:["Not Paid","Paid"],def:"Not Paid",flag:"Paid"});
-const ENV_TAIL=[f("month","Month","sel",{opts:MONTHS}),f("appDate","Application received","date"),f("completionDate","Completion date","date"),
+const ENV_TAIL=[f("month","Month","sel",{opts:MONTHS}),f("appDate","Application received","date"),f("completionDate","Completion date","date"),PDATE,
   f("invoice","Invoice","sel",{opts:["Not Received","Received"],def:"Not Received",flag:"Received"}),PAYMENT,f("nposNo","NPOS payment no."),f("nposDate","NPOS payment date","date"),REMARKS];
 const SCHOOL_HEAD=nm=>[f("name",nm,"text",{full:1,req:1}),f("school","School","text",{full:1}),STATUS,STATE,DISTRICT,YEAR];
 const HOUSE_FIELDS=[f("name","Recipient","text",{full:1,req:1}),STATUS,STATE,DISTRICT,f("postcode","Postcode"),YEAR,f("address","Address","area",{full:1}),
@@ -65,7 +71,7 @@ const PROGRAMMES = [
     blurb:"Schools adopted by members of the TNB Executive Committee (JEK), and the contributions made to them.",
     fields:[f("name","Contribution","text",{full:1,req:1}),f("school","School","text",{full:1}),f("member","JEK member"),f("position","Position"),
       f("category","Category","sel",{opts:["Education (ED)","Economic Social (ES)","Sports (SP)","Environment (ENV)"]}),STATUS,STATE,DISTRICT,YEAR,
-      f("value","Contribution (RM)","money"),f("students","Students reached","num"),f("appDate","Request received","date"),f("completionDate","Completion date","date"),PAYMENT,REMARKS] },
+      f("value","Contribution (RM)","money"),f("students","Students reached","num"),f("appDate","Request received","date"),f("completionDate","Completion date","date"),PDATE,PAYMENT,REMARKS] },
   { id:"pbj", pillar:"wakalah", name:"Projek Baiti Jannati (PBJ)", short:"PBJ", unit:["house","houses"], statuses:HOUSE_ST, valueLabel:"Approved amount",
     blurb:"Houses built or repaired for asnaf families.", fields:HOUSE_FIELDS },
   { id:"pmr", pillar:"eco", name:"Projek Mesra Rakyat (PMR)", short:"PMR", unit:["house","houses"], statuses:HOUSE_ST, valueLabel:"Approved amount",
@@ -77,6 +83,8 @@ const PROGRAMMES = [
       f("batch","Batch","num"),f("handoverDate","Handover date","date"),f("venue","Handover venue","text",{full:1}),f("teacher","Teacher in charge"),
       f("players","Players","num"),f("coach","Coach"),PAYMENT,REMARKS] },
 ];
+/* every programme gets the PIC and reminder fields, just before Remarks */
+PROGRAMMES.forEach(pr=>{ const i=pr.fields.findIndex(x=>x.k==="remarks"); pr.fields=[...pr.fields.slice(0,i<0?pr.fields.length:i),...PIC_FIELDS,...(i<0?[]:pr.fields.slice(i))]; });
 const PROG = Object.fromEntries(PROGRAMMES.map(p=>[p.id,p]));
 const PILLAR_NAME = Object.fromEntries(PILLARS);
 const programmeOf = p => PROG[p.programme] ? p.programme : (p.type && p.type!=="Other" ? "solar" : p.component==="Tree for a Tree" ? "tree" : "env-other");
@@ -407,6 +415,39 @@ function renderPipe(){
   $("pipeLegend").innerHTML=counts.map(([k,l,c,col])=>`<button type="button" class="${dimCls(d,k).trim()}" data-fd="${d}" data-fv="${esc(k)}" aria-pressed="${isOn(d,k)}"><span class="dot" style="background:${col}"></span>${esc(l)} <span class="num">${c}</span></button>`).join("")
     +(none?`<span class="status-line">${none} with no status</span>`:"")+(dimOn(d)?`<button type="button" data-clear="${d}">Clear status filter</button>`:"");
 }
+/* ================= REMINDERS (rules in reminders.js; emails and Telegram sent by the daily GitHub job) ================= */
+const DUE_SHORT={programme:i=>i.days===0?"Programme today":`Programme in ${i.days}d`,update:i=>i.days===-1?"Update dashboard":"Update overdue",memo:i=>i.days<0?"Memo overdue":"Memo due"};
+const dueOf = p => R.dueItems(p,R.todayMY());
+const dueBadges = p => dueOf(p).map(i=>`<span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span>`).join("");
+/* the PIC's Telegram sign-up link carries a random code saved with the project, so nobody can sign up for someone else's reminders by guessing an email */
+const tgLink = p => CONFIG.telegramBot && p.picEmail && p.picToken ? `https://t.me/${encodeURIComponent(String(CONFIG.telegramBot).replace(/^@/,""))}?start=${p.picToken}` : "";
+const newToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function reminderBox(p){
+  const items=dueOf(p), date=R.progDate(p);
+  if(!date && !items.length && !p.picEmail) return "";
+  const who = p.picEmail ? `Reminders go to ${esc(p.pic||p.picEmail)} by email${CONFIG.telegramBot?" and Telegram":""}.` : "No PIC email yet, so reminders go to the dashboard owner. Edit to add the PIC.";
+  const tg = tgLink(p);
+  return `<div class="rem-box"><strong>Reminders</strong>
+    ${items.length?`<ul>${items.map(i=>`<li class="${i.urgent?"urgent":""}">${esc(i.text)}</li>`).join("")}</ul>`:`<span class="status-line">${date?"Nothing due right now.":"Add a programme / ceremony date to get reminders."}</span>`}
+    ${S.canWrite?`<span class="status-line">${who}</span>`:""}
+    ${S.canWrite&&tg?`<span class="status-line">Phone alerts: send the PIC this Telegram link and ask them to tap Start once. <button type="button" class="linkbtn" data-copy="${esc(tg)}">Copy link</button></span>`:""}
+    ${S.canWrite&&CONFIG.telegramBot&&p.picEmail&&!p.picToken?`<span class="status-line">Edit and save this project once to create the PIC's Telegram link.</span>`:""}
+  </div>`;
+}
+function allDue(){
+  const out=[]; S.projects.forEach(p=>dueOf(p).forEach(i=>out.push({p,i})));
+  const rank={update:0,memo:1,programme:2};
+  return out.sort((a,b)=>(b.i.urgent-a.i.urgent)||(a.i.days-b.i.days)||(rank[a.i.kind]-rank[b.i.kind]));
+}
+function renderReminders(){
+  const items=allDue(), urgent=items.filter(x=>x.i.urgent).length;
+  $("remBtn").innerHTML=`Reminders${items.length?` <span class="badge${urgent?" bad":""}">${items.length}</span>`:""}`;
+  const panel=$("remPanel"); if(panel.hidden) return;
+  panel.innerHTML=`<div class="slicer-head"><strong>Reminders</strong><span class="status-line">Programmes in the next 7 days, dashboard updates after a programme, and memo kelulusan due within 30 days. PICs also get these by email and Telegram each morning.</span><button type="button" class="btn small" id="remClose">Done</button></div>`
+    +(items.length?`<div class="rem-list">${items.map(({p,i})=>`<button type="button" class="rem-row${i.urgent?" urgent":""}" data-rid="${p._id}"><span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span><span class="nm">${esc(p.name)}</span><span class="status-line">${esc(progOf(p).short)} · ${esc(i.text)} · ${fmtDate(R.progDate(p))}${p.pic||p.picEmail?" · PIC "+esc(p.pic||p.picEmail):" · No PIC yet"}</span></button>`).join("")}</div>`
+      :`<div class="empty">Nothing due. Reminders appear here once projects have a programme date.</div>`);
+  $("remClose").onclick=()=>{ panel.hidden=true; $("remBtn").setAttribute("aria-expanded","false"); };
+}
 function listMeta(p){
   const pr=progOf(p), bits=[];
   if(!single()) bits.push(pr.short);
@@ -431,7 +472,7 @@ function renderList(rows){
   }
   $("list").innerHTML=rows.map(p=>`<button type="button" class="item ${S.sel===p._id?"sel":""}" data-id="${p._id}">
     <span class="no">${p.no??""}</span><span class="nm">${esc(p.name)}</span><span class="val">${p.value?rmShort(p.value):"—"}</span>
-    <span class="meta"><span class="pill" style="--pc:${sc(p.status)}"><span class="dot"></span>${esc(p.status||"No status")}</span>${listMeta(p)}${p.lat==null?'<span>No pin</span>':(p.locVerified?'':'<span>Approx. pin</span>')}</span>
+    <span class="meta"><span class="pill" style="--pc:${sc(p.status)}"><span class="dot"></span>${esc(p.status||"No status")}</span>${listMeta(p)}${dueBadges(p)}${p.lat==null?'<span>No pin</span>':(p.locVerified?'':'<span>Approx. pin</span>')}</span>
   </button>`).join("");
 }
 function select(id,pan){
@@ -444,6 +485,8 @@ function select(id,pan){
 function closeDetail(){ S.sel=null; S.editing=null; setPick(false); M.setPick&&M.setPick(null); render(); }
 function fmtField(fd,p){
   const v=p[fd.k];
+  if(fd.t==="check") return v?'<span class="flag ok">✓ Yes</span>':(R.progDate(p)&&R.daysBetween(R.todayMY(),R.progDate(p))<0?'<span class="flag no">Not yet</span>':null);
+  if(fd.memo) return R.needsMemo(p) ? `<span class="flag ${R.memoStatus(p)==="Approved"?"ok":"no"}">${esc(R.memoStatus(p))}</span>` : null;
   if(fd.t==="checks"){ const o=v||{}; return fd.keys.map(([k,l])=>`<span class="flag ${o[k]?"ok":"no"}">${o[k]?"✓":"✗"} ${esc(l)}</span>`).join(" "); }
   if(v==null||v===""){ return null; }
   if(fd.t==="money") return `<span class="num">${rm(v)}</span>`;
@@ -452,6 +495,7 @@ function fmtField(fd,p){
   if(fd.t==="pct") return `<span class="prog"><span style="width:${Math.max(0,Math.min(100,+v))}%"></span></span> <span class="num">${v}%</span>`;
   if(fd.flag) return `<span class="flag ${v===fd.flag?"ok":"no"}">${esc(v)}</span>`;
   if(fd.t==="area") return esc(v).replace(/\n/g,"<br>");
+  if(fd.t==="email") return `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
   if(fd.t==="url") return /^https?:\/\//i.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">Open ↗</a>`:esc(v);
   return esc(v);
 }
@@ -472,6 +516,7 @@ function renderSide(){
     </div>
     <dl class="dl">${rows.map(([fd,h])=>`<dt>${esc(fd.label)}</dt><dd>${h}</dd>`).join("")}
       <dt>Remarks</dt><dd>${esc(p.remarks||"—")}</dd></dl>
+    ${reminderBox(p)}
     <div class="photos-box">
       <div class="photos-head"><strong>Photos <span class="status-line" id="photoCount"></span></strong>${S.canWrite?`<button class="btn small" type="button" id="addPhotosBtn">+ Add photos</button>`:""}</div>
       <div id="photoGrid" class="photo-grid"></div>
@@ -505,16 +550,20 @@ function fieldInput(fd,p,pr){
     case "num": inp=`<input id="${id}" name="${fd.k}" type="number" step="any" min="0" value="${v??""}">`; break;
     case "pct": inp=`<input id="${id}" name="${fd.k}" type="number" step="1" min="0" max="100" value="${v??""}">`; break;
     case "url": inp=`<input id="${id}" name="${fd.k}" type="url" placeholder="https://" value="${esc(v??"")}">`; break;
+    case "email": inp=`<input id="${id}" name="${fd.k}" type="email" autocomplete="off" placeholder="name@tnb.com.my" value="${esc(v??"")}">`; break;
+    case "check": return `<label class="full checkline"><span><input id="${id}" name="${fd.k}" type="checkbox" ${v?"checked":""}> ${esc(fd.label)}</span>${fd.hint?`<span class="hint">${esc(fd.hint)}</span>`:""}</label>`;
     case "date": inp=`<input id="${id}" name="${fd.k}" type="date" value="${esc(v||"")}">`; break;
     case "area": inp=`<textarea id="${id}" name="${fd.k}">${esc(v||"")}</textarea>`; break;
     case "checks": return `<fieldset class="full checks"><legend>${esc(fd.label)}</legend>${fd.keys.map(([k,l])=>`<label><input type="checkbox" name="${fd.k}.${k}" ${(v||{})[k]?"checked":""}>${esc(l)}</label>`).join("")}</fieldset>`;
     default: inp=`<input id="${id}" name="${fd.k}" ${fd.req?"required":""} value="${esc(v??"")}">`;
   }
-  return `<label${cls}>${esc(fd.label)}${inp}</label>`;
+  const memoAttr=fd.memo?` data-memo${R.needsMemo(p)?"":" hidden"}`:"";
+  return `<label${cls}${memoAttr}>${esc(fd.label)}${inp}${fd.hint?`<span class="hint">${esc(fd.hint)}</span>`:""}</label>`;
 }
 function readForm(fm,pr){
   const out={};
   for(const fd of pr.fields){
+    if(fd.t==="check"){ out[fd.k]=!!fm.elements[fd.k]?.checked; continue; }
     if(fd.t==="checks"){ out[fd.k]=Object.fromEntries(fd.keys.map(([k])=>[k,!!fm.elements[`${fd.k}.${k}`]?.checked])); continue; }
     const el=fm.elements[fd.k]; if(!el) continue;
     const raw=el.value.trim();
@@ -551,18 +600,23 @@ function renderEdit(p){
     if(ll){ fm.elements.lat.value=ll[0]; fm.elements.lng.value=ll[1]; fm.elements.locVerified.checked=true; $("pasteHint").textContent=`Location set to ${ll[0]}, ${ll[1]}.`; M.setPick&&M.setPick(ll[0],ll[1]); M.flyTo&&M.flyTo(ll[0],ll[1],16); }
     else $("pasteHint").textContent = /goo\.gl|maps\.app/.test(v) ? "Short links can’t be read. Open the link, right-click the spot to copy its coordinates, and paste them here." : "Couldn’t find coordinates in that text.";
   });
+  const memoBox=fm.querySelector("[data-memo]");
+  if(memoBox) fm.addEventListener("input",e=>{ if(["value","amountRequested"].includes(e.target.name)){ const v=readForm(fm,pr); memoBox.hidden=!R.needsMemo(v); } });
   $("pickBtn").onclick=()=>setPick(!S.pick);
   $("cancelBtn").onclick=()=>{ const id=S.editing._id; S.editing=null; setPick(false); M.setPick&&M.setPick(null); S.sel=id||null; render(); };
   fm.addEventListener("submit",async e=>{
     e.preventDefault();
     const vals=readForm(fm,pr);
     if(!vals.name){ fm.elements.name.focus(); toast("Add a name"); return; }
+    if(vals.picEmail){ vals.picEmail=vals.picEmail.toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.picEmail)){ fm.elements.picEmail.focus(); toast("Check the PIC email address"); return; } }
     const num=n=>{const v=fm.elements[n].value.trim(); return v===""?null:Number(v);};
     const lat=num("lat"), lng=num("lng");
     if((lat==null)!==(lng==null) || (lat!=null && (Math.abs(lat)>90||Math.abs(lng)>180))){ toast("Enter both latitude and longitude, or leave both empty"); return; }
     const base={...S.editing}; delete base._id;
     const data={ ...base, ...vals, ...(pr.fixed||{}), programme:pr.id, lat, lng, locVerified: lat!=null && fm.elements.locVerified.checked, updatedAt:new Date().toISOString(), updatedBy:S.user?.email||"" };
     if(pr.id==="solar" && data.no==null) data.no=nextNo();
+    if(data.picEmail && (!data.picToken || data.picEmail!==(S.editing.picEmail||"").toLowerCase())) data.picToken=newToken();
+    if(!data.picEmail) delete data.picToken;
     for(const k of Object.keys(data)) if(data[k]===undefined) delete data[k];
     $("saveBtn").disabled=true;
     try{
@@ -654,7 +708,7 @@ function render(){
   BASE=baseRows();
   for(const d in S.f) if(!S.f[d].size) delete S.f[d];
   const rows=filtered();
-  renderTitle(); renderActive(); renderKpis(rows); renderPipe(); renderMap(rows); renderLegend(rows); renderLower(rows); renderSlicers();
+  renderTitle(); renderActive(); renderKpis(rows); renderPipe(); renderMap(rows); renderLegend(rows); renderLower(rows); renderSlicers(); renderReminders();
   if(!S.editing || !$("editForm")){ renderList(rows); renderSide(); }
   else renderList(rows);
   $("addBtn").hidden=!S.canWrite; $("importBtn").hidden=!S.canWrite;
@@ -683,6 +737,9 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches("[role=button][data-fd],[role=button][data-kd],[role=button][data-kclear]")){ e.preventDefault(); e.target.click(); } });
 $("slicerBtn").onclick=()=>{ const p=$("slicerPanel"); p.hidden=!p.hidden; $("slicerBtn").setAttribute("aria-expanded",String(!p.hidden)); renderSlicers(); };
+$("remBtn").onclick=()=>{ const p=$("remPanel"); p.hidden=!p.hidden; $("remBtn").setAttribute("aria-expanded",String(!p.hidden)); renderReminders(); };
+$("remPanel").addEventListener("click",e=>{ const b=e.target.closest("[data-rid]"); if(b) select(b.dataset.rid,true); });
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-copy]"); if(!b) return; try{ await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); }catch(err){ prompt("Copy this link:",b.dataset.copy); } });
 $("slicerPanel").addEventListener("change",e=>{ const c=e.target.closest("input[type=checkbox][data-dim]"); if(c) pickF(c.dataset.dim,c.dataset.v,true); });
 $("slicerPanel").addEventListener("input",e=>{ const q=e.target.closest(".slicer-q"); if(!q) return; SL.q[q.dataset.dim]=q.value; const t=q.value.toLowerCase(); q.closest(".slicer").querySelectorAll(".slicer-list label").forEach(l=>l.hidden=!!t&&!l.textContent.toLowerCase().includes(t)); });
 $("fSort").onchange=e=>{ S.sort=e.target.value; render(); };
@@ -702,7 +759,7 @@ function exportRows(p){
   if(p.no!=null) o["No."]=p.no;
   for(const fd of pr.fields){
     if(fd.t==="checks"){ fd.keys.forEach(([k,l])=>o[l]=(p[fd.k]||{})[k]?"Yes":"No"); continue; }
-    o[fd.label] = fd.t==="year" ? projYear(p) : (p[fd.k] ?? "");
+    o[fd.label] = fd.t==="year" ? projYear(p) : fd.t==="check" ? (p[fd.k]?"Yes":"No") : (p[fd.k] ?? "");
   }
   Object.assign(o,{"Latitude":p.lat??"","Longitude":p.lng??"","Exact Location":p.locVerified?"Yes":"No","Google Maps":p.lat!=null?gmaps(p):""});
   return o;

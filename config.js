@@ -19,6 +19,9 @@ export const CONFIG = {
   // Short name shown above the title and in exported file names.
   shortName: "TNB CSR",
 
+  // Username of your Telegram reminder bot (for PIC phone alerts), e.g. "TNBCSRReminderBot". Leave "" until it is set up (REMINDERS.md).
+  telegramBot: "",
+
   // Google Maps JavaScript API key. Leave empty ("") to use the free OpenStreetMap map.
   googleMapsKey: ""
 };
