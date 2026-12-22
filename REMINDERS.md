@@ -56,6 +56,7 @@ After that, it runs by itself every hour (most runs only check for new Telegram 
 ## Adding PICs
 
 1. In the dashboard, edit a project and fill in **PIC** and **PIC email**. Add the programme / ceremony date if it is missing.
+   To give a whole pillar the same PIC, open **Reminders** and use **Set the PIC for a whole pillar** at the bottom. It fills only projects without a PIC, unless you tick **Also replace PICs already set**.
 2. **For phone alerts:** open the project, and under **Reminders** click **Copy link**. Send that link to the PIC (for example on WhatsApp). They tap it, then tap **Start** in Telegram. The bot confirms within the hour.
 3. A PIC who no longer wants Telegram alerts sends `/stop` to the bot.
 

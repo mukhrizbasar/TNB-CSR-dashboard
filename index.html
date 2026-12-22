@@ -190,6 +190,11 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .rem-row{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);cursor:pointer}
 .rem-row .status-line{grid-column:2}
 .rem-row:hover{border-color:var(--accent)}
+.bulk-pic{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;border-top:1px solid var(--line);padding-top:10px}
+.bulk-pic strong{flex-basis:100%}
+.bulk-pic label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.bulk-pic label.inline{flex-direction:row;align-items:center;gap:6px;color:var(--fg);padding-bottom:6px}
+.bulk-pic input:not([type=checkbox]),.bulk-pic select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 8px;font-size:.88rem;color:var(--fg);min-width:180px}
 .rem-box{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .rem-box ul{margin:0;padding-left:18px}
 .rem-box li.urgent{color:var(--bad)}
@@ -336,6 +341,6 @@ form.edit textarea{min-height:64px;resize:vertical}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=2026-12-22c"></script>
+<script type="module" src="app.js?v=2026-12-22d"></script>
 </body>
 </html>
