@@ -434,8 +434,13 @@ function reminderBox(p){
     ${S.canWrite&&CONFIG.telegramBot&&p.picEmail&&!p.picToken?`<span class="status-line">Edit and save this project once to create the PIC's Telegram link.</span>`:""}
   </div>`;
 }
+/* signed-in users see their own reminders (where they are the PIC) unless they switch to everyone's */
+const REM={all:false};
+const myEmail = () => (S.user?.email||"").toLowerCase();
+const isMine = p => !!myEmail() && String(p.picEmail||"").toLowerCase()===myEmail();
+const remAll = () => REM.all || !myEmail();
 function allDue(){
-  const out=[]; S.projects.forEach(p=>dueOf(p).forEach(i=>out.push({p,i})));
+  const out=[]; S.projects.forEach(p=>{ if(remAll()||isMine(p)) dueOf(p).forEach(i=>out.push({p,i})); });
   const rank={update:0,memo:1,programme:2};
   return out.sort((a,b)=>(b.i.urgent-a.i.urgent)||(a.i.days-b.i.days)||(rank[a.i.kind]-rank[b.i.kind]));
 }
@@ -443,9 +448,10 @@ function renderReminders(){
   const items=allDue(), urgent=items.filter(x=>x.i.urgent).length;
   $("remBtn").innerHTML=`Reminders${items.length?` <span class="badge${urgent?" bad":""}">${items.length}</span>`:""}`;
   const panel=$("remPanel"); if(panel.hidden) return;
-  panel.innerHTML=`<div class="slicer-head"><strong>Reminders</strong><span class="status-line">Programmes in the next 7 days, dashboard updates after a programme, and memo kelulusan due within 30 days. PICs also get these by email and Telegram each morning.</span><button type="button" class="btn small" id="remClose">Done</button></div>`
+  const scope = myEmail() ? `<div class="chips" role="group" aria-label="Whose reminders"><button type="button" class="chip${REM.all?"":" on"}" data-remall="0" aria-pressed="${!REM.all}">My projects</button><button type="button" class="chip${REM.all?" on":""}" data-remall="1" aria-pressed="${REM.all}">Everyone's</button></div>` : "";
+  panel.innerHTML=`<div class="slicer-head"><strong>Reminders</strong>${scope}<span class="status-line">${remAll()?"All projects":`Projects where you (${esc(myEmail())}) are the PIC`}: programmes in the next 7 days, dashboard updates after a programme, and memo kelulusan due within 30 days.</span><button type="button" class="btn small" id="remClose">Done</button></div>`
     +(items.length?`<div class="rem-list">${items.map(({p,i})=>`<button type="button" class="rem-row${i.urgent?" urgent":""}" data-rid="${p._id}"><span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span><span class="nm">${esc(p.name)}</span><span class="status-line">${esc(progOf(p).short)} · ${esc(i.text)} · ${fmtDate(R.progDate(p))}${p.pic||p.picEmail?" · PIC "+esc(p.pic||p.picEmail):" · No PIC yet"}</span></button>`).join("")}</div>`
-      :`<div class="empty">Nothing due. Reminders appear here once projects have a programme date.</div>`);
+      :`<div class="empty">${remAll()?"Nothing due. Reminders appear here once projects have a programme date.":"Nothing due for your projects. Click “Everyone's” to see all reminders."}</div>`);
   $("remClose").onclick=()=>{ panel.hidden=true; $("remBtn").setAttribute("aria-expanded","false"); };
   if(S.canWrite) renderBulkPic(panel);
 }
@@ -766,7 +772,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches("[role=button][data-fd],[role=button][data-kd],[role=button][data-kclear]")){ e.preventDefault(); e.target.click(); } });
 $("slicerBtn").onclick=()=>{ const p=$("slicerPanel"); p.hidden=!p.hidden; $("slicerBtn").setAttribute("aria-expanded",String(!p.hidden)); renderSlicers(); };
 $("remBtn").onclick=()=>{ const p=$("remPanel"); p.hidden=!p.hidden; $("remBtn").setAttribute("aria-expanded",String(!p.hidden)); renderReminders(); };
-$("remPanel").addEventListener("click",e=>{ const b=e.target.closest("[data-rid]"); if(b) select(b.dataset.rid,true); });
+$("remPanel").addEventListener("click",e=>{ const a=e.target.closest("[data-remall]"); if(a){ REM.all=a.dataset.remall==="1"; renderReminders(); return; } const b=e.target.closest("[data-rid]"); if(b) select(b.dataset.rid,true); });
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-copy]"); if(!b) return; try{ await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); }catch(err){ prompt("Copy this link:",b.dataset.copy); } });
 $("slicerPanel").addEventListener("change",e=>{ const c=e.target.closest("input[type=checkbox][data-dim]"); if(c) pickF(c.dataset.dim,c.dataset.v,true); });
 $("slicerPanel").addEventListener("input",e=>{ const q=e.target.closest(".slicer-q"); if(!q) return; SL.q[q.dataset.dim]=q.value; const t=q.value.toLowerCase(); q.closest(".slicer").querySelectorAll(".slicer-list label").forEach(l=>l.hidden=!!t&&!l.textContent.toLowerCase().includes(t)); });
