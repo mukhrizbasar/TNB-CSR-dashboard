@@ -205,7 +205,7 @@ function renderSlicers(){
 
 /* ================= MAP (Leaflet + OpenStreetMap, or Google Maps if a key is set) ================= */
 const SHAPES = {
-  rooftop:"M -7,0 a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0",
+  rooftop:"M -6,-9 L 10,-9 L 6,3 L 1.2,3 L 1.2,7 L 4.5,7 L 4.5,9 L -4.5,9 L -4.5,7 L -1.2,7 L -1.2,3 L -10,3 Z M -8,-3 L 8,-3 M -0.67,-9 L -4.67,3 M 4.67,-9 L 0.67,3",
   street:"M 0,-8.5 8.5,0 0,8.5 -8.5,0 z",
   both:"M -7,0 A 7 7 0 1 1 0,7 L -7,7 z",
   dot:"M -5,0 a 5,5 0 1,0 10,0 a 5,5 0 1,0 -10,0",
@@ -214,6 +214,7 @@ const SHAPES = {
   tree:"M 0,-8.5 L 8,6.5 L -8,6.5 z",
   vehicle:"M -9.5,3.5 V -5 Q -9.5,-6.5 -8,-6.5 H 3 L 7.5,-2 Q 9.5,-1.5 9.5,0 V 3.5 Z M 3.4,-4.8 V -2 H 6.4 Z M -7.4,4 a 2.3,2.3 0 1,1 4.6,0 a 2.3,2.3 0 1,1 -4.6,0 Z M 2.8,4 a 2.3,2.3 0 1,1 4.6,0 a 2.3,2.3 0 1,1 -4.6,0 Z",
 };
+const THIN = { rooftop:.55 }; // detailed shapes need a thinner outline so the panel grid stays readable
 function shapeOf(p){
   const id=programmeOf(p);
   if(id==="solar") return {"Solar Streetlight":"street","Rooftop + Streetlight":"both"}[p.type]||"rooftop";
@@ -221,7 +222,7 @@ function shapeOf(p){
 }
 function pinSvg(shape,color,approx,sel,size=20){
   const ring = approx ? `<circle r="10.5" fill="none" stroke="${color}" stroke-width="1.4" stroke-dasharray="2.2 2"/>` : "";
-  return `<svg class="pin-svg" width="${size}" height="${size}" viewBox="-12 -12 24 24" aria-hidden="true">${ring}<path d="${SHAPES[shape]}" fill="${color}" stroke="${sel?"var(--fg)":"var(--surface)"}" stroke-width="${sel?3:2}" stroke-linejoin="round"/></svg>`;
+  return `<svg class="pin-svg" width="${size}" height="${size}" viewBox="-12 -12 24 24" aria-hidden="true">${ring}<path d="${SHAPES[shape]}" fill="${color}" stroke="${sel?"var(--fg)":"var(--surface)"}" stroke-width="${(sel?3:2)*(THIN[shape]||1)}" stroke-linejoin="round"/></svg>`;
 }
 const M = { markers:new Map(), pickMarker:null, clickCb:null };
 async function initMap(){
@@ -251,7 +252,7 @@ function initGoogle(){
     fit:b=>map.fitBounds(toB(b)),
     flyTo:(lat,lng,z)=>{ map.panTo({lat,lng}); if(map.getZoom()<z) map.setZoom(z); },
     upsert(id,p,sel,onClick){
-      const icon={ path:SHAPES[shapeOf(p)], fillColor:scHex(p.status), fillOpacity:p.locVerified?1:.75, strokeColor:sel?"#111":(p.locVerified?"#fff":scHex(p.status)), strokeWeight:sel?3:2, scale:sel?1.35:1, anchor:new g.Point(0,0) };
+      const icon={ path:SHAPES[shapeOf(p)], fillColor:scHex(p.status), fillOpacity:p.locVerified?1:.75, strokeColor:sel?"#111":(p.locVerified?"#fff":scHex(p.status)), strokeWeight:(sel?3:2)*(THIN[shapeOf(p)]||1), scale:sel?1.35:1, anchor:new g.Point(0,0) };
       let m=M.markers.get(id);
       if(!m){ m=new g.Marker({map,position:{lat:p.lat,lng:p.lng},icon,title:p.name}); m.addListener("click",()=>m._click()); M.markers.set(id,m); }
       else { m.setPosition({lat:p.lat,lng:p.lng}); m.setIcon(icon); m.setTitle(p.name); }
