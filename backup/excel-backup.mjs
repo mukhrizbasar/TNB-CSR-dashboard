@@ -15,7 +15,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import ExcelJS from "exceljs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -30,12 +30,25 @@ class Fail extends Error {}
 /* ---------- Programme definitions, read from the dashboard's own app.js ---------- */
 // Columns follow the fields the dashboard shows, so a field added to the app
 // shows up in the backup without touching this script.
-export function loadDefinitions(appJsPath = path.join(HERE, "..", "app.js")) {
+export async function loadDefinitions(appJsPath = path.join(HERE, "..", "app.js")) {
   const src = fs.readFileSync(appJsPath, "utf8");
   const a = src.indexOf("/* ================= PILLARS");
   const b = src.indexOf("const S = {");
   if (a < 0 || b < 0 || b < a) throw new Fail("Could not find the programme definitions in app.js.");
-  return vm.runInNewContext(src.slice(a, b) + "\n;({PROGRAMMES, PILLARS, programmeOf});", {}, { timeout: 2000 });
+  // The definitions may use app.js's own imports (e.g. reminders.js as R), so
+  // load those local modules and hand them to the definitions.
+  const ctx = {};
+  for (const m of src.slice(0, a).matchAll(/^import\s+(.+?)\s+from\s+["'](\.\/[^"'?]+)[^"']*["'];?/gm)) {
+    let mod;
+    try { mod = await import(pathToFileURL(path.join(path.dirname(appJsPath), m[2])).href); } catch { continue; }
+    const what = m[1].trim(), ns = /^\*\s+as\s+(\w+)$/.exec(what);
+    if (ns) ctx[ns[1]] = mod;
+    else for (const part of what.replace(/[{}]/g, "").split(",")) {
+      const [from, as] = part.trim().split(/\s+as\s+/);
+      if (from) ctx[(as || from).trim()] = mod[from.trim()];
+    }
+  }
+  return vm.runInNewContext(src.slice(a, b) + "\n;({PROGRAMMES, PILLARS, programmeOf});", ctx, { timeout: 2000 });
 }
 
 /* ---------- Google sign-in with the service account ---------- */
@@ -258,7 +271,7 @@ export async function main(env = process.env) {
   if (!sa.client_email || !sa.private_key || !sa.project_id) throw new Fail("FIREBASE_SERVICE_ACCOUNT is missing client_email, private_key or project_id.");
   const fileId = env.BACKUP_DRIVE_FILE_ID.trim();
 
-  const defs = loadDefinitions();
+  const defs = await loadDefinitions();
   const token = await accessToken(sa);
   const file = await driveFile(token, fileId);
   if (file.mimeType !== XLSX_MIME) throw new Fail(`The backup file in Google Drive is not an .xlsx file (it is ${file.mimeType}). Upload a real .xlsx file and turn off "Convert uploads" in Drive settings. See EXCEL-BACKUP.md.`);
