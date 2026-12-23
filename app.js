@@ -450,7 +450,7 @@ function renderReminders(){
   const panel=$("remPanel"); if(panel.hidden) return;
   const scope = myEmail() ? `<div class="chips" role="group" aria-label="Whose reminders"><button type="button" class="chip${REM.all?"":" on"}" data-remall="0" aria-pressed="${!REM.all}">My projects</button><button type="button" class="chip${REM.all?" on":""}" data-remall="1" aria-pressed="${REM.all}">Everyone's</button></div>` : "";
   panel.innerHTML=`<div class="slicer-head"><strong>Reminders</strong>${scope}<span class="status-line">${remAll()?"All projects":`Projects where you (${esc(myEmail())}) are the PIC`}: programmes in the next 7 days, dashboard updates after a programme, and memo kelulusan due within 30 days.</span><button type="button" class="btn small" id="remClose">Done</button></div>`
-    +(items.length?`<div class="rem-list">${items.map(({p,i})=>`<button type="button" class="rem-row${i.urgent?" urgent":""}" data-rid="${p._id}"><span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span><span class="nm">${esc(p.name)}</span><span class="status-line">${esc(progOf(p).short)} · ${esc(i.text)} · ${fmtDate(R.progDate(p))}${p.pic||p.picEmail?" · PIC "+esc(p.pic||p.picEmail):" · No PIC yet"}</span></button>`).join("")}</div>`
+    +(items.length?`<div class="rem-list">${items.map(({p,i})=>`<button type="button" class="rem-row${i.urgent?" urgent":""}" data-rid="${esc(p._id)}"><span class="due${i.urgent?" urgent":""}">${esc(DUE_SHORT[i.kind](i))}</span><span class="nm">${esc(p.name)}</span><span class="status-line">${esc(progOf(p).short)} · ${esc(i.text)} · ${esc(fmtDate(R.progDate(p)))}${p.pic||p.picEmail?" · PIC "+esc(p.pic||p.picEmail):" · No PIC yet"}</span></button>`).join("")}</div>`
       :`<div class="empty">${remAll()?"Nothing due. Reminders appear here once projects have a programme date.":"Nothing due for your projects. Click “Everyone's” to see all reminders."}</div>`);
   $("remClose").onclick=()=>{ panel.hidden=true; $("remBtn").setAttribute("aria-expanded","false"); };
   if(S.canWrite) renderBulkPic(panel);
@@ -504,7 +504,7 @@ function renderList(rows){
     if($("emptyAdd")) $("emptyAdd").onclick=()=>$("addBtn").click();
     return;
   }
-  $("list").innerHTML=rows.map(p=>`<button type="button" class="item ${S.sel===p._id?"sel":""}" data-id="${p._id}">
+  $("list").innerHTML=rows.map(p=>`<button type="button" class="item ${S.sel===p._id?"sel":""}" data-id="${esc(p._id)}">
     <span class="no">${p.no??""}</span><span class="nm">${esc(p.name)}</span><span class="val">${p.value?rmShort(p.value):"—"}</span>
     <span class="meta"><span class="pill" style="--pc:${sc(p.status)}"><span class="dot"></span>${esc(p.status||"No status")}</span>${listMeta(p)}${dueBadges(p)}${p.lat==null?'<span>No pin</span>':(p.locVerified?'':'<span>Approx. pin</span>')}</span>
   </button>`).join("");
@@ -524,9 +524,9 @@ function fmtField(fd,p){
   if(fd.t==="checks"){ const o=v||{}; return fd.keys.map(([k,l])=>`<span class="flag ${o[k]?"ok":"no"}">${o[k]?"✓":"✗"} ${esc(l)}</span>`).join(" "); }
   if(v==null||v===""){ return null; }
   if(fd.t==="money") return `<span class="num">${rm(v)}</span>`;
-  if(fd.t==="date") return fmtDate(v);
+  if(fd.t==="date") return esc(fmtDate(v));
   if(fd.t==="num") return `<span class="num">${Number(v).toLocaleString()}</span>`;
-  if(fd.t==="pct") return `<span class="prog"><span style="width:${Math.max(0,Math.min(100,+v))}%"></span></span> <span class="num">${v}%</span>`;
+  if(fd.t==="pct") return `<span class="prog"><span style="width:${Math.max(0,Math.min(100,+v))}%"></span></span> <span class="num">${esc(v)}%</span>`;
   if(fd.flag) return `<span class="flag ${v===fd.flag?"ok":"no"}">${esc(v)}</span>`;
   if(fd.t==="area") return esc(v).replace(/\n/g,"<br>");
   if(fd.t==="email") return `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
@@ -546,7 +546,7 @@ function renderSide(){
     <div style="display:flex;flex-direction:column;gap:8px">
       <span class="pill" style="--pc:${sc(p.status)};align-self:flex-start"><span class="dot"></span>${esc(p.status||"No status")}</span>
       <h3>${esc(p.name)}</h3>
-      <div class="status-line">${esc(pr.name)} · ${esc(PILLAR_NAME[pr.pillar])} pillar${p.no!=null?` · No. ${p.no}`:""}</div>
+      <div class="status-line">${esc(pr.name)} · ${esc(PILLAR_NAME[pr.pillar])} pillar${p.no!=null?` · No. ${esc(p.no)}`:""}</div>
     </div>
     <dl class="dl">${rows.map(([fd,h])=>`<dt>${esc(fd.label)}</dt><dd>${h}</dd>`).join("")}
       <dt>Remarks</dt><dd>${esc(p.remarks||"—")}</dd></dl>
@@ -557,8 +557,8 @@ function renderSide(){
     </div>
     <div class="loc">
       <strong>Location</strong>
-      ${p.lat!=null?`<span class="num">${p.lat}, ${p.lng}</span><span class="status-line">${p.locVerified?"Exact location confirmed":"Approximate pin (placed from the name or town). Edit to set the exact spot."}</span>`:`<span class="status-line">No pin yet${p.state==="Nationwide"?" (nationwide project)":""}.</span>`}
-      <a href="${gmaps(p)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      ${p.lat!=null?`<span class="num">${esc(p.lat)}, ${esc(p.lng)}</span><span class="status-line">${p.locVerified?"Exact location confirmed":"Approximate pin (placed from the name or town). Edit to set the exact spot."}</span>`:`<span class="status-line">No pin yet${p.state==="Nationwide"?" (nationwide project)":""}.</span>`}
+      <a href="${esc(gmaps(p))}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
     </div>
     ${S.canWrite?`<div class="row-actions"><button class="btn primary" type="button" id="editBtn">Edit</button><button class="btn danger" type="button" id="delBtn">Delete</button></div>`:""}
     ${S.confirmDel?`<div class="confirm"><span>Delete “${esc(p.name)}” for everyone?</span><button class="btn small danger" type="button" id="delYes">Delete</button><button class="btn small" type="button" id="delNo">Keep it</button></div>`:""}
@@ -580,9 +580,9 @@ function fieldInput(fd,p,pr){
     case "status": inp=`<select id="${id}" name="${fd.k}">${opt(pr.statuses,pr.statuses.includes(v)?v:pr.statuses[0])}</select>`; break;
     case "year": inp=`<select id="${id}" name="${fd.k}">${opt(YEARS,projYear(p)||S.year||new Date().getFullYear())}</select>`; break;
     case "sel": inp=`<select id="${id}" name="${fd.k}">${opt(v&&!fd.opts.includes(v)?[...fd.opts,v]:fd.opts,v??fd.def,fd.def?null:"—")}</select>`; break;
-    case "money": inp=`<input id="${id}" name="${fd.k}" type="number" step="0.01" min="0" inputmode="decimal" value="${v??""}">`; break;
-    case "num": inp=`<input id="${id}" name="${fd.k}" type="number" step="any" min="0" value="${v??""}">`; break;
-    case "pct": inp=`<input id="${id}" name="${fd.k}" type="number" step="1" min="0" max="100" value="${v??""}">`; break;
+    case "money": inp=`<input id="${id}" name="${fd.k}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(v??"")}">`; break;
+    case "num": inp=`<input id="${id}" name="${fd.k}" type="number" step="any" min="0" value="${esc(v??"")}">`; break;
+    case "pct": inp=`<input id="${id}" name="${fd.k}" type="number" step="1" min="0" max="100" value="${esc(v??"")}">`; break;
     case "url": inp=`<input id="${id}" name="${fd.k}" type="url" placeholder="https://" value="${esc(v??"")}">`; break;
     case "email": inp=`<input id="${id}" name="${fd.k}" type="email" autocomplete="off" placeholder="name@tnb.com.my" value="${esc(v??"")}">`; break;
     case "check": return `<label class="full checkline"><span><input id="${id}" name="${fd.k}" type="checkbox" ${v?"checked":""}> ${esc(fd.label)}</span>${fd.hint?`<span class="hint">${esc(fd.hint)}</span>`:""}</label>`;
@@ -618,8 +618,8 @@ function renderEdit(p){
       <label>Paste a Google Maps link or “lat, lng”<input id="e-paste" name="paste" placeholder="e.g. 3.1390, 101.6869"></label>
       <span class="hint" id="pasteHint">Easiest: click “Pick on map”, switch to satellite and click the exact spot. Or right-click the spot in Google Maps, copy the coordinates and paste them here.</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <label>Latitude<input id="e-lat" name="lat" type="number" step="any" value="${p.lat??""}"></label>
-        <label>Longitude<input id="e-lng" name="lng" type="number" step="any" value="${p.lng??""}"></label>
+        <label>Latitude<input id="e-lat" name="lat" type="number" step="any" value="${esc(p.lat??"")}"></label>
+        <label>Longitude<input id="e-lng" name="lng" type="number" step="any" value="${esc(p.lng??"")}"></label>
       </div>
       <label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input id="e-locVerified" name="locVerified" type="checkbox" style="width:auto" ${p.locVerified?"checked":""}>This is the exact location</label>
       <div class="row-actions"><button class="btn small" type="button" id="pickBtn">Pick on map</button></div>
@@ -704,7 +704,7 @@ function renderLower(rows){
   if(opts.length){
     $("brkHead").innerHTML=`<h2>${S.metric==="count"?"Count":"Value"} by</h2><select id="brkSel" aria-label="Break down by">${opts.map(d=>`<option value="${d}" ${d===S.brk?"selected":""}>${esc(DIMS[d].label)}</option>`).join("")}</select>${metricBtns()}`;
     $("brkBars").innerHTML=stackBars(S.brk,"Nothing matches these filters.",15);
-    $("brkSel").onchange=e=>{ S.brk=e.target.value; render(); };
+    $("brkSel").onchange=e=>{ S.brk=opts.find(d=>d===e.target.value)||S.brk; render(); };
   }
   let h="";
   if(dimRelevant("payment")){
@@ -967,7 +967,7 @@ function renderPhotos(msg){
   const busy = PH.busy?`<div class="ph-tile ph-busy">Uploading ${PH.busy}…</div>`:"";
   if(PH.loading){ g.innerHTML=`<span class="status-line">Loading photos…</span>`; return; }
   if(!PH.list.length && !PH.busy){ g.innerHTML=`<span class="status-line">No photos yet.${S.canWrite?` Add up to ${MAX_PHOTOS}, such as before and after.`:""}</span>`; return; }
-  g.innerHTML=PH.list.map((ph,i)=>`<button type="button" class="ph-tile" data-i="${i}" title="${esc(ph.caption||"")}"><img src="${ph.thumb||ph.data}" alt="${esc(ph.caption||"Project photo")}" loading="lazy"></button>`).join("")+busy;
+  g.innerHTML=PH.list.map((ph,i)=>`<button type="button" class="ph-tile" data-i="${i}" title="${esc(ph.caption||"")}"><img src="${esc(ph.thumb||ph.data)}" alt="${esc(ph.caption||"Project photo")}" loading="lazy"></button>`).join("")+busy;
   g.querySelectorAll(".ph-tile[data-i]").forEach(b=>b.onclick=()=>{ PH.open=PH.list[+b.dataset.i]._id; renderLightbox(); });
 }
 function loadImage(file){
